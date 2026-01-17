@@ -1,0 +1,32 @@
+# Racine du mono-repo VieProStellar (frontend Next.js + backend Spring Boot)
+
+# OS / éditeurs
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# Secrets / env (ne jamais committer)
+.env
+.env.*
+!.env.example
+
+# Node / Next.js
+**/node_modules/
+**/.next/
+**/out/
+**/.turbo/
+**/.eslintcache
+**/*.tsbuildinfo
+**/dist/
+**/build/
+
+# Java / Maven / Spring
+**/target/
+**/*.class
+**/.classpath
+**/.project
+**/.settings/
+
+# Divers
+**/.vercel

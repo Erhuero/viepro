@@ -1,0 +1,61 @@
+services:
+  bd-passeport-vie-pro:
+    image: postgres:16-alpine
+    container_name: bd-passeport-vie-pro
+    environment:
+      - POSTGRES_DB=passeport-vie-pro
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  backend-passeport-vie-pro:
+    build: ./viepro-main
+    container_name: backend-passeport-vie-pro
+    env_file:
+      - ./.env
+    environment:
+      DATABASE_URL: jdbc:postgresql://bd-passeport-vie-pro:5432/passeport-vie-pro
+      DATABASE_USERNAME: ${DATABASE_USERNAME:-postgres}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-postgres}
+      # expose explicitement APP_CRYPTO_KEY attendu par CryptoConverter
+      APP_CRYPTO_KEY: ${APP_CRYPTO_KEY}
+      WALLET_PRIVATE_KEY: ${WALLET_PRIVATE_KEY}
+      CONTRACT_ADDRESS: ${CONTRACT_ADDRESS}
+      INFURA_PROJECT_ID: ${INFURA_PROJECT_ID}
+      INFURA_SECRET_KEY: ${INFURA_SECRET_KEY}
+      PINATA_API_KEY: ${PINATA_API_KEY}
+      PINATA_SECRET_API_KEY: ${PINATA_SECRET_API_KEY}
+      PINATA_JWT_TOKEN: ${PINATA_JWT_TOKEN}
+      PINATA_URL: ${PINATA_URL}
+      PINATA_GATEWAY_URL: ${PINATA_GATEWAY_URL}
+      LOGGING_LEVEL_COM_EXAMPLE_DEMO: DEBUG
+      LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_WEB: DEBUG
+      LOGGING_LEVEL_ORG_HIBERNATE_SQL: DEBUG
+      LOGGING_LEVEL_ORG_HIBERNATE_TYPE_DESCRIPTOR_CONVERTER: TRACE
+      SERVER_ERROR_INCLUDE_MESSAGE: always
+      SERVER_ERROR_INCLUDE_STACKTRACE: always
+      SERVER_ERROR_INCLUDE_EXCEPTION: "true"
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - bd-passeport-vie-pro
+
+  frontend:
+    build:
+      context: ./viepro-frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8080
+    container_name: frontend
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8080
+      - API_URL=http://backend-passeport-vie-pro:8080
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - backend-passeport-vie-pro
+
+volumes:
+  pgdata:

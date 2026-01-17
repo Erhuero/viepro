@@ -1,0 +1,348 @@
+==========================================
+VIE PRO - TECHNICAL ARCHITECTURE
+Stellar/Soroban Integration with LOAM
+Quick Import Guide for Lucidchart
+==========================================
+
+COMPONENTS TO CREATE:
+
+--- CLIENT LAYER ---
+1. Web Application (Next.js 14)
+   - Position: Top Left
+   - Shape: Rectangle
+   - Color: #E3F2FD (Light Blue)
+   - Text: "Web Application\nNext.js 14\n- SSR/SSG\n- API Routes\n- React 18"
+
+2. Mobile App (React Native)
+   - Position: Top Center
+   - Shape: Rectangle
+   - Color: #E3F2FD
+   - Text: "Mobile App\nReact Native\n- Native Bridge\n- Push Notifications"
+
+3. Admin Dashboard (Next.js)
+   - Position: Top Right
+   - Shape: Rectangle
+   - Color: #E3F2FD
+   - Text: "Admin Dashboard\nNext.js\n- Analytics\n- User Management"
+
+--- API GATEWAY ---
+4. Kong/Nginx Gateway
+   - Position: Below Client Layer
+   - Shape: Hexagon
+   - Color: #FFF3E0 (Orange)
+   - Text: "API Gateway\nKong/Nginx\n- Rate Limiting\n- JWT Auth\n- SSL/TLS"
+
+--- APPLICATION LAYER ---
+5. Auth Service
+   - Position: Left of Gateway
+   - Shape: Rectangle
+   - Color: #C8E6C9 (Green)
+   - Text: "Auth Service\n- JWT Generation\n- 2FA\n- OAuth2"
+
+6. Document Service
+   - Position: Center
+   - Shape: Rectangle
+   - Color: #C8E6C9
+   - Text: "Document Service\n- Certificate Creation\n- Validation\n- Chain Query"
+
+7. User Service
+   - Position: Right
+   - Shape: Rectangle
+   - Color: #C8E6C9
+   - Text: "User Service\n- CRUD Users\n- Profile Management"
+
+8. Blockchain Service
+   - Position: Below Document Service
+   - Shape: Rectangle
+   - Color: #CE93D8 (Purple)
+   - Text: "Blockchain Service\nStellar/Soroban\n- LOAM SDK\n- Soroban Client\n- Contract Deploy"
+
+9. IPFS Service
+   - Position: Right of Blockchain Service
+   - Shape: Rectangle
+   - Color: #C8E6C9
+   - Text: "IPFS Service\n- File Upload\n- CID Generation\n- Pin Management"
+
+--- STELLAR/SOROBAN INTEGRATION ---
+10. LOAM SDK/CLI
+    - Position: Below Blockchain Service
+    - Shape: Rectangle
+    - Color: #FFE082 (Gold)
+    - Text: "LOAM SDK/CLI\n- Contract Deployment\n- Function Invocation\n- Event Subscription\n- Key Management"
+
+11. Soroban Client (Java SDK)
+    - Position: Right of LOAM
+    - Shape: Rectangle
+    - Color: #FFE082
+    - Text: "Soroban Client\nJava SDK\n- Horizon API Client\n- Soroban RPC Client\n- Transaction Builder\n- XDR Encoding"
+
+12. Smart Contract: CertificateRegistry
+    - Position: Below LOAM
+    - Shape: Cylinder
+    - Color: #FFE082
+    - Text: "Smart Contract\nCertificateRegistry\nRust/WebAssembly\n\nFunctions:\n- add_certificate()\n- get_certificate()\n- verify_certificate()\n- revoke_certificate()\n\nEvents:\n- CertificateAdded\n- CertificateRevoked"
+
+13. Stellar Network
+    - Position: Below Smart Contract
+    - Shape: Cloud
+    - Color: #FFE082
+    - Text: "Stellar Network\n- Testnet/Mainnet\n- Soroban RPC Server\n- Horizon API\n- Stellar Core"
+
+--- DATA LAYER ---
+14. PostgreSQL
+    - Position: Bottom Left
+    - Shape: Cylinder
+    - Color: #90CAF9 (Blue)
+    - Text: "PostgreSQL\nMulti-tenant\n- Users\n- Documents\n- Structures\n- Transactions\n\nMaster/Replica\nSchema per Tenant"
+
+15. Redis Cache
+    - Position: Bottom Center
+    - Shape: Cylinder
+    - Color: #EF5350 (Red)
+    - Text: "Redis Cache\n- Sessions\n- Hot Data\n- Rate Limits\n- Tenant Cache\n\nClustering:\n- Sentinel\n- Replication"
+
+16. IPFS Cluster
+    - Position: Bottom Right
+    - Shape: Cylinder
+    - Color: #4DB6AC (Teal)
+    - Text: "IPFS Cluster\nPrivate Network\n- 3 Nodes\n- 15TB Storage\n- Gateway Port 8080\n- Replication 3x"
+
+--- EXTERNAL SERVICES ---
+17. INSEE API
+    - Position: Far Right
+    - Shape: Cloud
+    - Color: #BDBDBD (Gray)
+    - Text: "INSEE API\nSIRET Validation\n- Company Data\n- Auto-fill"
+
+18. Monitoring (Prometheus)
+    - Position: Far Right, Below INSEE
+    - Shape: Cloud
+    - Color: #BDBDBD
+    - Text: "Monitoring\nPrometheus\n- Metrics\n- Alerts\n- Dashboards"
+
+==========================================
+CONNECTIONS TO DRAW:
+==========================================
+
+CLIENT TO GATEWAY:
+Web App → API Gateway
+Mobile App → API Gateway
+Admin Dashboard → API Gateway
+
+GATEWAY TO SERVICES:
+API Gateway → Auth Service
+API Gateway → Document Service
+API Gateway → User Service
+
+SERVICES TO BLOCKCHAIN:
+Document Service → Blockchain Service
+Blockchain Service → LOAM SDK/CLI
+LOAM SDK/CLI → Soroban Client
+Soroban Client → Smart Contract
+Smart Contract → Stellar Network
+
+SERVICES TO IPFS:
+Document Service → IPFS Service
+IPFS Service → IPFS Cluster
+
+SERVICES TO DATABASE:
+Auth Service → PostgreSQL
+Document Service → PostgreSQL
+User Service → PostgreSQL
+
+SERVICES TO CACHE:
+Auth Service → Redis Cache
+Document Service → Redis Cache
+
+EXTERNAL SERVICES:
+Document Service → INSEE API
+All Services → Monitoring
+
+==========================================
+DATA FLOW ANNOTATIONS:
+==========================================
+
+Add text boxes with arrows showing:
+
+1. Certificate Creation Flow:
+   User → Document Service
+   Document Service → INSEE API (Validate SIRET)
+   Document Service → IPFS Service (Upload PDF)
+   IPFS Service → IPFS Cluster (Store, get CID)
+   Document Service → Blockchain Service (Prepare data)
+   Blockchain Service → LOAM SDK (Invoke contract)
+   LOAM SDK → Soroban Client (Build transaction)
+   Soroban Client → Smart Contract (Execute)
+   Smart Contract → Stellar Network (Submit)
+   Stellar Network → Event (CertificateAdded)
+   Event → Document Service (Update database)
+   Document Service → PostgreSQL (Save record)
+
+2. Verification Flow:
+   User → Document Service (Request verification)
+   Document Service → Blockchain Service (Query contract)
+   Blockchain Service → Smart Contract (get_certificate)
+   Smart Contract → Stellar Network (Read state)
+   Stellar Network → Blockchain Service (Return data)
+   Blockchain Service → IPFS Service (Fetch file)
+   IPFS Service → IPFS Cluster (Get by CID)
+   IPFS Cluster → Document Service (Return file)
+   Document Service → User (Verified certificate)
+
+==========================================
+STELLAR INTEGRATION DETAILS:
+==========================================
+
+Add a separate section showing:
+
+LOAM Integration Points:
+1. Contract Deployment
+   - LOAM CLI: deploy contract
+   - Compile Rust → WASM
+   - Deploy to Stellar Network
+   - Store Contract ID
+
+2. Function Invocation
+   - Prepare function call
+   - Build transaction
+   - Sign with service key
+   - Submit via Soroban RPC
+
+3. Event Listening
+   - Subscribe to contract events
+   - Parse event data
+   - Update database
+
+4. Key Management
+   - Generate service account keypair
+   - Encrypt and store in Vault/KMS
+   - Multi-signature support
+
+Smart Contract Functions:
+- add_certificate(beneficiary, metadata, ipfs_cid, issuer, timestamp) → cert_id
+- get_certificate(cert_id) → Certificate
+- verify_certificate(cert_id, hash) → bool
+- revoke_certificate(cert_id, reason) → void
+- list_certificates_by_beneficiary(address) → Certificate[]
+
+Events:
+- CertificateAdded(cert_id, beneficiary, timestamp)
+- CertificateRevoked(cert_id, reason)
+
+==========================================
+TECHNOLOGY STACK LEGEND:
+==========================================
+
+Add a legend box:
+
+Frontend:
+- Next.js 14 (React 18, TypeScript)
+- Tailwind CSS
+- React Query
+- Zustand
+
+Backend:
+- Spring Boot 3.1.5 (Java 21)
+- Spring Security (JWT)
+- Spring Data JPA
+- MapStruct
+- WebFlux
+
+Blockchain:
+- Stellar Network
+- Soroban (Smart Contracts)
+- LOAM SDK/CLI
+- Stellar Java SDK
+- Soroban RPC Client
+
+Storage:
+- PostgreSQL 16
+- Redis 7
+- IPFS Cluster
+
+Infrastructure:
+- Docker Compose
+- Nginx
+- Prometheus + Grafana
+
+==========================================
+SECURITY LAYERS (Add as separate section):
+==========================================
+
+1. Network Layer
+   - SSL/TLS Encryption
+   - VPN for Private Services
+   - Firewall Rules
+
+2. Application Layer
+   - JWT Token Authentication
+   - Role-Based Access Control (RBAC)
+   - Data Encryption at Rest (AES-256)
+   - Input Validation & Sanitization
+
+3. Blockchain Layer
+   - Private Key Encryption (HSM/Vault)
+   - Multi-signature Support
+   - Transaction Signing (Service Account)
+
+4. Data Layer
+   - Encrypted Database Fields
+   - Tenant Isolation (Schema per Tenant)
+   - Audit Logging
+
+==========================================
+DEPLOYMENT ARCHITECTURE (Add as separate diagram):
+==========================================
+
+Production Environment:
+
+Load Balancer (Nginx)
+├── Frontend Instances (3x)
+└── Backend Instances (3x)
+    ├── PostgreSQL Master
+    ├── PostgreSQL Replica
+    ├── Redis Cluster
+    ├── IPFS Cluster (3 nodes)
+    └── Stellar Network Connection
+        ├── Soroban RPC (Testnet/Mainnet)
+        └── Horizon API
+
+Monitoring Stack
+├── Prometheus
+├── Grafana
+└── AlertManager
+
+==========================================
+IMPORT INSTRUCTIONS:
+==========================================
+
+1. Open Lucidchart
+2. Create a new blank diagram
+3. Use the component list above to create shapes
+4. Position components as specified
+5. Draw connections following the connection list
+6. Add data flow annotations
+7. Add Stellar integration details section
+8. Add technology stack legend
+9. Group components by layer
+10. Export as PNG/PDF for submission
+
+Alternative: Import the Mermaid diagram from ARCHITECTURE_LUCIDCHART.md
+- File → Import → Mermaid
+- Paste the Mermaid code
+- Lucidchart will auto-generate
+
+==========================================
+KEY POINTS TO HIGHLIGHT:
+==========================================
+
+✓ Deep understanding of Stellar/Soroban architecture
+✓ LOAM SDK integration for contract deployment
+✓ Smart contract design (CertificateRegistry)
+✓ Event-driven architecture
+✓ Multi-tenant data isolation
+✓ Security at multiple layers
+✓ Scalable infrastructure design
+✓ End-to-end certificate lifecycle
+
+==========================================
