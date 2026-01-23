@@ -1,44 +1,44 @@
-# 🚀 Guide de Déploiement - VieProLogiciel
+# Deployment Guide - VieProLogiciel
 
-## 📋 Table des matières
-1. [Problème Initial](#problème-initial)
+## Table of Contents
+1. [Initial Problem](#initial-problem)
 2. [Architecture](#architecture)
 3. [Solution](#solution)
-4. [Déploiement Local (Docker)](#déploiement-local-docker)
-5. [Déploiement Production (AWS)](#déploiement-production-aws)
-6. [Dépannage](#dépannage)
+4. [Local Deployment (Docker)](#local-deployment-docker)
+5. [Production Deployment (AWS)](#production-deployment-aws)
+6. [Troubleshooting](#troubleshooting)
 
 ---
 
-## 🔴 Problème Initial
+## Initial Problem
 
-### Symptômes
-- ✅ Connexion fonctionne (`/api/auth/login` → 200 OK)
-- ❌ Chargement des données échoue (`/api/stats` → 404 ou 500)
-- ❌ Erreur console : "Failed to fetch" ou "Impossible de charger les statistiques"
+### Symptoms
+- Connection works (`/api/auth/login` → 200 OK)
+- Data loading fails (`/api/stats` → 404 or 500)
+- Console error: "Failed to fetch" or "Unable to load statistics"
 
-### Erreur Console
+### Console Error
 ```javascript
 GET http://localhost:3000/api/stats 404 (Not Found)
-// ou
+// or
 GET http://window.location.origin/api/stats 404 (Not Found)
 ```
 
-### Cause Racine
-**Confusion entre les URLs côté client et côté serveur dans Next.js :**
+### Root Cause
+**Confusion between client-side and server-side URLs in Next.js:**
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                      PROBLÈME                                │
+│                      PROBLEM                                │
 ├─────────────────────────────────────────────────────────────┤
 │                                                               │
-│  Navigateur (Client)  →  Frontend (http://localhost:3000)   │
+│  Browser (Client)  →  Frontend (http://localhost:3000)   │
 │                              ↓                                │
-│                       DEVRAIT ALLER VERS                      │
+│                       SHOULD GO TO                          │
 │                              ↓                                │
 │                    Backend (http://localhost:8080)           │
 │                                                               │
-│  MAIS ALLAIT VERS :                                          │
+│  BUT WENT TO:                                                │
 │                              ↓                                │
 │                    Frontend (http://localhost:3000) ❌       │
 │                                                               │
@@ -47,32 +47,32 @@ GET http://window.location.origin/api/stats 404 (Not Found)
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
-### Architecture Locale (Docker)
+### Local Architecture (Docker)
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                         Machine Locale                               │
+│                         Local Machine                               │
 ├─────────────────────────────────────────────────────────────────────┤
 │                                                                       │
-│  Navigateur                                                          │
+│  Browser                                                          │
 │  (http://localhost:3000)                                             │
 │         │                                                            │
-│         │ 1. Requêtes directes au backend                           │
+│         │ 1. Direct requests to backend                           │
 │         │    (fetch API_ENDPOINTS.STATS)                            │
 │         │    NEXT_PUBLIC_API_URL = http://localhost:8080            │
 │         ↓                                                            │
 │  ┌─────────────────────┐         ┌──────────────────────┐          │
-│  │  Container Frontend │         │  Container Backend   │          │
+│  │  Frontend Container │         │  Backend Container   │          │
 │  │  (Next.js)          │         │  (Spring Boot)       │          │
 │  │  Port: 3000         │         │  Port: 8080          │          │
 │  │                     │         │                      │          │
-│  │  - Routes API       │────────▶│  - REST API         │          │
+│  │  - API Routes       │────────▶│  - REST API         │          │
 │  │    (/api/auth/*)    │  API_URL│    (/api/*)         │          │
 │  │                     │    =    │                      │          │
-│  │  Utilise:           │backend- │                      │          │
-│  │  API_URL pour SSR   │passep...│                      │          │
+│  │  Uses:              │backend- │                      │          │
+│  │  API_URL for SSR    │passep...│                      │          │
 │  └─────────────────────┘         └──────────────────────┘          │
 │                                            │                         │
 │                                            ↓                         │
@@ -83,7 +83,7 @@ GET http://window.location.origin/api/stats 404 (Not Found)
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-### Architecture Production (AWS + Nginx)
+### Production Architecture (AWS + Nginx)
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -108,7 +108,7 @@ GET http://window.location.origin/api/stats 404 (Not Found)
 │              │                                    │                    │
 │              ↓                                    ↓                    │
 │  ┌───────────────────────┐          ┌────────────────────────┐       │
-│  │  Container Frontend   │          │  Container Backend     │       │
+│  │  Frontend Container   │          │  Backend Container     │       │
 │  │  (Next.js Production) │          │  (Spring Boot)         │       │
 │  │  127.0.0.1:3000       │          │  127.0.0.1:8080        │       │
 │  │                       │          │                        │       │
@@ -130,33 +130,33 @@ GET http://window.location.origin/api/stats 404 (Not Found)
 
 ---
 
-## ✅ Solution
+## Solution
 
-### Variables d'Environnement Expliquées
+### Environment Variables Explained
 
-| Variable | Contexte | Usage | Valeur Locale | Valeur Production |
+| Variable | Context | Usage | Local Value | Production Value |
 |----------|----------|-------|---------------|-------------------|
-| `NEXT_PUBLIC_API_URL` | **Client (Navigateur)** | Requêtes directes du navigateur vers le backend | `http://localhost:8080` | `https://passeport-pro.com` |
-| `API_URL` | **Serveur Next.js (SSR)** | Routes API Next.js vers backend (container à container) | `http://backend-passeport-vie-pro:8080` | `http://backend-passeport-vie-pro:8080` |
+| `NEXT_PUBLIC_API_URL` | **Client (Browser)** | Direct browser requests to backend | `http://localhost:8080` | `https://passeport-pro.com` |
+| `API_URL` | **Next.js Server (SSR)** | Next.js API routes to backend (container to container) | `http://backend-passeport-vie-pro:8080` | `http://backend-passeport-vie-pro:8080` |
 
-### Modifications Appliquées
+### Applied Modifications
 
-#### 1. **Configuration API Centralisée** (`viepro-frontend/src/config/api.ts`)
+#### 1. **Centralized API Configuration** (`viepro-frontend/src/config/api.ts`)
 
-**Avant (❌ Problématique)** :
+**Before (Problematic)** :
 ```typescript
 const getApiBaseUrl = () => {
   if (typeof window !== 'undefined' && process.env.NODE_ENV === 'production') {
-    return window.location.origin; // ❌ Retourne http://localhost:3000
+    return window.location.origin; // Returns http://localhost:3000
   }
   return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 };
 ```
 
-**Après (✅ Corrigé)** :
+**After (Fixed)** :
 ```typescript
 const getApiBaseUrl = () => {
-  // Toujours utiliser NEXT_PUBLIC_API_URL (défini au build time)
+  // Always use NEXT_PUBLIC_API_URL (defined at build time)
   return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 };
 
@@ -174,15 +174,15 @@ export const API_ENDPOINTS = {
 };
 ```
 
-#### 2. **Routes API Next.js** (`viepro-frontend/src/app/api/auth/*/route.ts`)
+#### 2. **Next.js API Routes** (`viepro-frontend/src/app/api/auth/*/route.ts`)
 
-**Exemple** (`login/route.ts`) :
+**Example** (`login/route.ts`) :
 ```typescript
 export async function POST(req: Request) {
   const body = await req.json();
   
-  // Utiliser API_URL pour les appels serveur (container à container)
-  // ou NEXT_PUBLIC_API_URL en dev local
+  // Use API_URL for server calls (container to container)
+  // or NEXT_PUBLIC_API_URL in local dev
   const baseUrl = (
     process.env.API_URL || 
     process.env.NEXT_PUBLIC_API_URL || 
@@ -208,10 +208,10 @@ frontend:
   build:
     context: ./viepro-frontend
     args:
-      NEXT_PUBLIC_API_URL: http://localhost:8080  # Pour le navigateur
+      NEXT_PUBLIC_API_URL: http://localhost:8080  # For browser
   environment:
-    - NEXT_PUBLIC_API_URL=http://localhost:8080   # Pour le navigateur
-    - API_URL=http://backend-passeport-vie-pro:8080  # Pour SSR Next.js
+    - NEXT_PUBLIC_API_URL=http://localhost:8080   # For browser
+    - API_URL=http://backend-passeport-vie-pro:8080  # For SSR Next.js
 ```
 
 **Production** (`docker-compose.production.yml`) :
@@ -220,13 +220,13 @@ frontend:
   build:
     context: ./viepro-frontend
     args:
-      NEXT_PUBLIC_API_URL: https://passeport-pro.com  # Pour le navigateur
+      NEXT_PUBLIC_API_URL: https://passeport-pro.com  # For browser
   environment:
-    - NEXT_PUBLIC_API_URL=https://passeport-pro.com   # Pour le navigateur
-    - API_URL=http://backend-passeport-vie-pro:8080   # Pour SSR Next.js
+    - NEXT_PUBLIC_API_URL=https://passeport-pro.com   # For browser
+    - API_URL=http://backend-passeport-vie-pro:8080   # For SSR Next.js
 ```
 
-#### 4. **Backend - Limite de Taille de Fichier** (`viepro-main/src/main/resources/application.yml`)
+#### 4. **Backend - File Size Limit** (`viepro-main/src/main/resources/application.yml`)
 
 ```yaml
 spring:
@@ -238,24 +238,24 @@ spring:
 
 ---
 
-## 🐳 Déploiement Local (Docker)
+## Local Deployment (Docker)
 
-### Prérequis
-- Docker Desktop installé et lancé
-- Ports disponibles : 3000 (frontend), 8080 (backend), 5433 (PostgreSQL)
+### Prerequisites
+- Docker Desktop installed and running
+- Available ports: 3000 (frontend), 8080 (backend), 5433 (PostgreSQL)
 
-### Fichiers Nécessaires
+### Required Files
 
-**1. `.env` (à la racine du projet)** :
+**1. `.env` (at project root)** :
 ```env
 DATABASE_USERNAME=postgres
 DATABASE_PASSWORD=postgres
-APP_CRYPTO_KEY=votre_clé_32_caractères_minimum
-WALLET_PRIVATE_KEY=0xVOTRE_CLÉ_PRIVÉE
-CONTRACT_ADDRESS=0xVOTRE_ADRESSE_CONTRAT
-INFURA_PROJECT_ID=votre_infura_project_id
-INFURA_SECRET_KEY=votre_infura_secret
-PINATA_JWT_TOKEN=votre_pinata_jwt
+APP_CRYPTO_KEY=your_32_character_minimum_key
+WALLET_PRIVATE_KEY=0xYOUR_PRIVATE_KEY
+CONTRACT_ADDRESS=0xYOUR_CONTRACT_ADDRESS
+INFURA_PROJECT_ID=your_infura_project_id
+INFURA_SECRET_KEY=your_infura_secret
+PINATA_JWT_TOKEN=your_pinata_jwt
 PINATA_URL=https://api.pinata.cloud/pinning
 PINATA_GATEWAY_URL=https://gateway.pinata.cloud/ipfs
 ```
@@ -265,75 +265,75 @@ PINATA_GATEWAY_URL=https://gateway.pinata.cloud/ipfs
 NEXT_PUBLIC_API_URL=http://localhost:8080
 ```
 
-### Commandes de Déploiement
+### Deployment Commands
 
 ```bash
-# 1. Se placer à la racine du projet
-cd /chemin/vers/VieProLogiciel
+# 1. Navigate to project root
+cd /path/to/VieProLogiciel
 
-# 2. Arrêter les containers existants (si ils existent)
+# 2. Stop existing containers (if they exist)
 docker-compose down -v
 
-# 3. Nettoyer les images et le cache (optionnel mais recommandé)
+# 3. Clean images and cache (optional but recommended)
 docker system prune -f
 
-# 4. Construire et lancer les containers
+# 4. Build and start containers
 docker-compose up --build -d
 
-# 5. Vérifier que tout tourne
+# 5. Verify everything is running
 docker ps
 
-# 6. Voir les logs en temps réel
+# 6. View real-time logs
 docker logs -f frontend
 docker logs -f backend-passeport-vie-pro
 
-# 7. Tester
-# Ouvrir http://localhost:3000 dans le navigateur
+# 7. Test
+# Open http://localhost:3000 in browser
 ```
 
-### Commandes Utiles
+### Useful Commands
 
 ```bash
-# Arrêter les containers
+# Stop containers
 docker-compose down
 
-# Arrêter et supprimer les volumes (données effacées)
+# Stop and remove volumes (data erased)
 docker-compose down -v
 
-# Redémarrer un container spécifique
+# Restart a specific container
 docker-compose restart frontend
 
-# Voir les logs
+# View logs
 docker logs frontend --tail 100 --follow
 docker logs backend-passeport-vie-pro --tail 100 --follow
 
-# Exécuter une commande dans un container
+# Execute a command in a container
 docker exec -it frontend sh
 docker exec -it backend-passeport-vie-pro bash
 
-# Reconstruire sans cache
+# Rebuild without cache
 docker-compose build --no-cache
 docker-compose up -d
 ```
 
 ---
 
-## ☁️ Déploiement Production (AWS)
+## Production Deployment (AWS)
 
-### Prérequis
-- Serveur AWS EC2 avec Ubuntu
-- Docker et Docker Compose installés sur le serveur
-- Nginx configuré
-- Certificat SSL (Let's Encrypt) configuré
-- Domaine pointant vers l'IP du serveur
+### Prerequisites
+- AWS EC2 server with Ubuntu
+- Docker and Docker Compose installed on server
+- Nginx configured
+- SSL certificate (Let's Encrypt) configured
+- Domain pointing to server IP
 
-### Étape 1 : Préparer les Fichiers en Local
+### Step 1: Prepare Files Locally
 
 ```bash
-# 1. Se placer dans le dossier parent du projet
-cd /chemin/vers/parent/VieProLogiciel
+# 1. Navigate to parent folder of project
+cd /path/to/parent/VieProLogiciel
 
-# 2. Créer une archive ZIP (exclure les gros dossiers)
+# 2. Create ZIP archive (exclude large folders)
 zip -r viepro-deploy.zip VieProLogiciel \
   -x "*.git*" \
   -x "*node_modules*" \
@@ -341,101 +341,101 @@ zip -r viepro-deploy.zip VieProLogiciel \
   -x "*target*" \
   -x "*.DS_Store"
 
-# 3. Vérifier la taille du ZIP
+# 3. Check ZIP size
 ls -lh viepro-deploy.zip
 ```
 
-### Étape 2 : Transférer sur AWS
+### Step 2: Transfer to AWS
 
 ```bash
-# Remplacez par votre IP AWS et votre clé SSH
-scp -i /chemin/vers/votre-cle.pem \
+# Replace with your AWS IP and SSH key
+scp -i /path/to/your-key.pem \
   viepro-deploy.zip \
   ubuntu@XX.XXX.XXX.XX:/home/ubuntu/
 
-# Ou si pas de clé spécifique :
+# Or if no specific key:
 scp viepro-deploy.zip ubuntu@XX.XXX.XXX.XX:/home/ubuntu/
 ```
 
-### Étape 3 : Déployer sur AWS
+### Step 3: Deploy on AWS
 
 ```bash
-# 1. Connexion SSH au serveur
-ssh -i /chemin/vers/votre-cle.pem ubuntu@XX.XXX.XXX.XX
+# 1. SSH connection to server
+ssh -i /path/to/your-key.pem ubuntu@XX.XXX.XXX.XX
 
-# 2. Nettoyer l'ancien déploiement
+# 2. Clean old deployment
 cd /home/ubuntu
 rm -rf VieProLogiciel
 rm -rf __MACOSX
 
-# 3. Décompresser
+# 3. Extract
 unzip viepro-deploy.zip
 cd VieProLogiciel
 
-# 4. Créer le fichier .env avec les vraies clés de production
+# 4. Create .env file with real production keys
 nano .env
 ```
 
-**Contenu du `.env` de production** :
+**Production `.env` content** :
 ```env
 DATABASE_USERNAME=postgres
-DATABASE_PASSWORD=VOTRE_MOT_DE_PASSE_SECURISE_PROD
-APP_CRYPTO_KEY=VOTRE_CLE_32_CARACTERES_PRODUCTION
-WALLET_PRIVATE_KEY=0xVOTRE_CLE_PRIVEE_PRODUCTION
-CONTRACT_ADDRESS=0xVOTRE_ADRESSE_CONTRAT_PRODUCTION
-INFURA_PROJECT_ID=votre_infura_project_id_prod
-INFURA_SECRET_KEY=votre_infura_secret_prod
-PINATA_JWT_TOKEN=votre_pinata_jwt_prod
+DATABASE_PASSWORD=YOUR_SECURE_PROD_PASSWORD
+APP_CRYPTO_KEY=YOUR_32_CHAR_PRODUCTION_KEY
+WALLET_PRIVATE_KEY=0xYOUR_PRIVATE_KEY_PRODUCTION
+CONTRACT_ADDRESS=0xYOUR_CONTRACT_ADDRESS_PRODUCTION
+INFURA_PROJECT_ID=your_infura_project_id_prod
+INFURA_SECRET_KEY=your_infura_secret_prod
+PINATA_JWT_TOKEN=your_pinata_jwt_prod
 PINATA_URL=https://api.pinata.cloud/pinning
 PINATA_GATEWAY_URL=https://gateway.pinata.cloud/ipfs
 ```
 
 ```bash
-# 5. Lancer avec le docker-compose de production
+# 5. Launch with production docker-compose
 docker compose -f docker-compose.production.yml down -v
 docker compose -f docker-compose.production.yml build --no-cache
 docker compose -f docker-compose.production.yml up -d
 
-# 6. Vérifier que tout tourne
+# 6. Verify everything is running
 docker ps
 
-# 7. Voir les logs
+# 7. View logs
 docker logs frontend --tail 100
 docker logs backend-passeport-vie-pro --tail 100
 
-# 8. Tester l'API en local (sur le serveur)
+# 8. Test API locally (on server)
 curl http://localhost:8080/api/stats
-# Devrait retourner : {"timestamp":"...","status":403,"error":"Forbidden",...}
-# C'est normal ! Le 403 signifie que l'API fonctionne mais demande un token
+# Should return: {"timestamp":"...","status":403,"error":"Forbidden",...}
+# This is normal! 403 means API works but requires token
 
 curl http://localhost:3000
-# Devrait retourner du HTML (page Next.js)
+# Should return HTML (Next.js page)
 ```
 
-### Étape 4 : Configuration Nginx
+### Step 4: Nginx Configuration
 
-**Fichier** : `/etc/nginx/sites-available/passeport-pro.com`
+**File** : `/etc/nginx/sites-available/passeport-pro.com`
 
 ```nginx
-# Redirection HTTP vers HTTPS
+# HTTP to HTTPS redirect
 server {
     listen 80;
     server_name passeport-pro.com www.passeport-pro.com;
     return 301 https://$host$request_uri;
 }
 
-# Configuration HTTPS
+# HTTPS configuration
 server {
     listen 443 ssl;
     server_name passeport-pro.com www.passeport-pro.com;
 
-    # Certificats SSL (Let's Encrypt)
+    # SSL certificates (Let's Encrypt)
     ssl_certificate /etc/letsencrypt/live/passeport-pro.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/passeport-pro.com/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 
-    # Taille maximale des fichiers uploadés
+    # Maximum upload file size
     client_max_body_size 50m;
 
     # Frontend (Next.js)
@@ -463,158 +463,158 @@ server {
 }
 ```
 
-**Commandes Nginx** :
+**Nginx Commands** :
 ```bash
-# Tester la configuration
+# Test configuration
 sudo nginx -t
 
-# Recharger Nginx
+# Reload Nginx
 sudo systemctl reload nginx
 
-# Redémarrer Nginx (si nécessaire)
+# Restart Nginx (if necessary)
 sudo systemctl restart nginx
 
-# Voir les logs Nginx
+# View Nginx logs
 sudo tail -f /var/log/nginx/error.log
 sudo tail -f /var/log/nginx/access.log
 ```
 
-### Étape 5 : Test de Production
+### Step 5: Production Testing
 
 ```bash
-# Depuis votre machine locale
+# From your local machine
 
-# 1. Tester l'accès HTTPS
+# 1. Test HTTPS access
 curl https://passeport-pro.com
 
-# 2. Tester l'API
+# 2. Test API
 curl https://passeport-pro.com/api/stats
-# Devrait retourner 403 (normal sans token)
+# Should return 403 (normal without token)
 
-# 3. Ouvrir dans le navigateur
+# 3. Open in browser
 # https://passeport-pro.com
-# Se connecter et vérifier que tout fonctionne
+# Log in and verify everything works
 ```
 
 ---
 
-## 🔧 Dépannage
+## Troubleshooting
 
-### Problème 1 : "Impossible de charger les statistiques" après connexion
+### Problem 1: "Unable to load statistics" after login
 
-**Symptômes** :
-- Connexion réussie
-- Dashboard vide
-- Console : `GET http://localhost:3000/api/stats 404`
+**Symptoms** :
+- Login successful
+- Empty dashboard
+- Console: `GET http://localhost:3000/api/stats 404`
 
 **Solution** :
 ```bash
-# 1. Vérifier que NEXT_PUBLIC_API_URL est correct
-# En local :
+# 1. Verify NEXT_PUBLIC_API_URL is correct
+# Locally:
 cat viepro-frontend/.env.local
-# Devrait contenir : NEXT_PUBLIC_API_URL=http://localhost:8080
+# Should contain: NEXT_PUBLIC_API_URL=http://localhost:8080
 
-# En production (sur AWS) :
+# In production (on AWS):
 cat viepro-frontend/.env.production
-# Devrait contenir : NEXT_PUBLIC_API_URL=https://passeport-pro.com
+# Should contain: NEXT_PUBLIC_API_URL=https://passeport-pro.com
 
-# 2. Reconstruire le frontend
+# 2. Rebuild frontend
 docker-compose down
 docker-compose up --build -d frontend
 
-# 3. Vider le cache du navigateur (Ctrl+Shift+R ou Cmd+Shift+R)
+# 3. Clear browser cache (Ctrl+Shift+R or Cmd+Shift+R)
 ```
 
-### Problème 2 : "500 Internal Server Error" sur `/api/auth/login`
+### Problem 2: "500 Internal Server Error" on `/api/auth/login`
 
-**Symptômes** :
-- Erreur à la connexion
-- Console : `POST /api/auth/login 500`
+**Symptoms** :
+- Error on login
+- Console: `POST /api/auth/login 500`
 
 **Solution** :
 ```bash
-# 1. Vérifier que le backend est accessible depuis le frontend
+# 1. Verify backend is accessible from frontend
 docker exec -it frontend sh
 wget -O- http://backend-passeport-vie-pro:8080/api/stats
-# Devrait retourner du JSON (même si 403)
+# Should return JSON (even if 403)
 
-# 2. Vérifier la variable API_URL dans docker-compose.yml
+# 2. Verify API_URL variable in docker-compose.yml
 grep -A 5 "environment:" docker-compose.yml
-# Devrait contenir : - API_URL=http://backend-passeport-vie-pro:8080
+# Should contain: - API_URL=http://backend-passeport-vie-pro:8080
 
-# 3. Redémarrer les containers
+# 3. Restart containers
 docker-compose restart
 ```
 
-### Problème 3 : "Maximum upload size exceeded"
+### Problem 3: "Maximum upload size exceeded"
 
-**Symptômes** :
-- Erreur lors de l'upload d'un fichier
-- Message : "Le fichier est trop volumineux"
+**Symptoms** :
+- Error when uploading file
+- Message: "File is too large"
 
 **Solution** :
 ```bash
-# 1. Vérifier application.yml du backend
+# 1. Check backend application.yml
 cat viepro-main/src/main/resources/application.yml | grep -A 3 "multipart"
-# Devrait contenir :
+# Should contain:
 #   multipart:
 #     max-file-size: 10MB
 #     max-request-size: 10MB
 
-# 2. Si pas présent, ajouter et reconstruire
+# 2. If not present, add and rebuild
 docker-compose down
 docker-compose up --build -d backend-passeport-vie-pro
 
-# 3. En production, vérifier aussi Nginx
+# 3. In production, also check Nginx
 sudo nano /etc/nginx/sites-available/passeport-pro.com
-# Vérifier : client_max_body_size 50m;
+# Verify: client_max_body_size 50m;
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-### Problème 4 : Containers qui ne démarrent pas
+### Problem 4: Containers won't start
 
-**Symptômes** :
-- `docker ps` ne montre pas tous les containers
-- Containers en status "Exited"
+**Symptoms** :
+- `docker ps` doesn't show all containers
+- Containers in "Exited" status
 
 **Solution** :
 ```bash
-# 1. Voir les logs d'erreur
+# 1. View error logs
 docker-compose logs
 
-# 2. Voir les logs d'un container spécifique
+# 2. View logs of specific container
 docker logs backend-passeport-vie-pro
 docker logs frontend
 
-# 3. Vérifier que les ports ne sont pas déjà utilisés
+# 3. Verify ports are not already in use
 sudo lsof -i :3000
 sudo lsof -i :8080
 sudo lsof -i :5433
 
-# 4. Tuer les processus qui bloquent (si nécessaire)
+# 4. Kill blocking processes (if necessary)
 sudo kill -9 <PID>
 
-# 5. Nettoyer complètement Docker
+# 5. Completely clean Docker
 docker-compose down -v
 docker system prune -a -f
 docker-compose up --build -d
 ```
 
-### Problème 5 : Base de données vide après redémarrage
+### Problem 5: Empty database after restart
 
-**Symptômes** :
-- Pas d'utilisateurs après redémarrage
-- Erreur à la connexion : "Email ou mot de passe incorrect"
+**Symptoms** :
+- No users after restart
+- Login error: "Invalid email or password"
 
-**Cause** : Les données PostgreSQL ont été supprimées (volume Docker)
+**Cause**: PostgreSQL data was deleted (Docker volume)
 
 **Solution** :
 ```bash
-# 1. NE JAMAIS utiliser -v en production !
-# ❌ docker-compose down -v  # Supprime les volumes (données)
-# ✅ docker-compose down      # Garde les volumes
+# 1. NEVER use -v in production!
+# docker-compose down -v  # Deletes volumes (data)
+# docker-compose down      # Keeps volumes
 
-# 2. Recréer un utilisateur admin via l'API
+# 2. Recreate admin user via API
 curl -X POST https://passeport-pro.com/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{
@@ -627,115 +627,115 @@ curl -X POST https://passeport-pro.com/api/auth/register \
   }'
 ```
 
-### Problème 6 : Auto-remplissage SIRET ne fonctionne pas (Forbidden)
+### Problem 6: SIRET auto-fill not working (Forbidden)
 
-**Symptômes** :
-- Message "Forbidden" en rouge sous le champ SIRET
-- Les champs entreprise ne se remplissent pas automatiquement
-- Console : `403 Forbidden` ou `404` sur `/api/company/siret/...`
+**Symptoms** :
+- "Forbidden" message in red under SIRET field
+- Company fields don't auto-fill
+- Console: `403 Forbidden` or `404` on `/api/company/siret/...`
 
-**Cause** : L'API gouvernementale `recherche-entreprises.api.gouv.fr` bloque les requêtes provenant de certains serveurs (rate limiting, IP non whitelistée).
+**Cause**: Government API `recherche-entreprises.api.gouv.fr` blocks requests from certain servers (rate limiting, IP not whitelisted).
 
 **Solution** :
 
 ```bash
-# 1. Vérifier les logs du container frontend sur AWS
+# 1. Check frontend container logs on AWS
 docker logs frontend --tail 100
 
-# Vous devriez voir :
-# [API] Tentative avec: https://recherche-entreprises.api.gouv.fr/...
-# [API] Échec 403 avec: ...
-# [API] Tentative avec: https://api.insee.fr/...
+# You should see:
+# [API] Attempt with: https://recherche-entreprises.api.gouv.fr/...
+# [API] Failed 403 with: ...
+# [API] Attempt with: https://api.insee.fr/...
 
-# 2. Si toutes les APIs échouent, c'est normal en production
-# Le code a un système de fallback qui permet la saisie manuelle
+# 2. If all APIs fail, this is normal in production
+# Code has a fallback system that allows manual entry
 
-# 3. (Optionnel) Obtenir une clé API INSEE pour plus de fiabilité
+# 3. (Optional) Get INSEE API key for more reliability
 # https://api.insee.fr/catalogue/
-# Puis ajouter dans viepro-frontend/.env.production :
-# INSEE_API_KEY=votre_cle_api
+# Then add to viepro-frontend/.env.production:
+# INSEE_API_KEY=your_api_key
 
-# 4. Modifier companyData.ts pour utiliser la clé :
+# 4. Modify companyData.ts to use key:
 # headers: {
 #   'Authorization': `Bearer ${process.env.INSEE_API_KEY}`,
 #   'Accept': 'application/json',
 # }
 
-# 5. Reconstruire le frontend
+# 5. Rebuild frontend
 cd ~/VieProLogiciel
 docker compose -f docker-compose.production.yml build frontend
 docker compose -f docker-compose.production.yml up -d frontend
 ```
 
-**Note** : Le système est conçu pour fonctionner même si l'API échoue. L'utilisateur peut toujours remplir manuellement les champs.
+**Note**: System is designed to work even if API fails. User can always fill fields manually.
 
-### Problème 7 : Certificate SSL expiré
+### Problem 7: SSL certificate expired
 
-**Symptômes** :
-- Navigateur affiche "Connexion non sécurisée"
-- Erreur SSL
+**Symptoms** :
+- Browser displays "Unsecured connection"
+- SSL error
 
 **Solution** :
 ```bash
-# Sur le serveur AWS
+# On AWS server
 
-# 1. Renouveler le certificat Let's Encrypt
+# 1. Renew Let's Encrypt certificate
 sudo certbot renew
 
-# 2. Vérifier la date d'expiration
+# 2. Check expiration date
 sudo certbot certificates
 
-# 3. Recharger Nginx
+# 3. Reload Nginx
 sudo systemctl reload nginx
 
-# 4. Pour automatiser le renouvellement (cron)
+# 4. To automate renewal (cron)
 sudo crontab -e
-# Ajouter : 0 0 1 * * certbot renew --quiet && systemctl reload nginx
+# Add: 0 0 1 * * certbot renew --quiet && systemctl reload nginx
 ```
 
 ---
 
-## 📊 Checklist de Déploiement
+## Deployment Checklist
 
 ### Local (Docker)
-- [ ] Docker Desktop lancé
-- [ ] Fichier `.env` créé avec les clés
-- [ ] Fichier `viepro-frontend/.env.local` créé
-- [ ] `docker-compose up --build -d` réussi
-- [ ] `docker ps` montre 3 containers actifs
-- [ ] Test connexion sur `http://localhost:3000` OK
+- [ ] Docker Desktop running
+- [ ] `.env` file created with keys
+- [ ] `viepro-frontend/.env.local` file created
+- [ ] `docker-compose up --build -d` successful
+- [ ] `docker ps` shows 3 active containers
+- [ ] Test connection on `http://localhost:3000` OK
 
 ### Production (AWS)
-- [ ] Fichier `.env.production` créé dans `viepro-frontend/`
-- [ ] Archive ZIP créée et transférée sur AWS
-- [ ] Fichier `.env` de production créé sur AWS avec vraies clés
-- [ ] `docker-compose.production.yml` utilisé
-- [ ] Containers démarrés (`docker ps`)
-- [ ] Nginx configuré et redémarré
-- [ ] Certificat SSL valide
-- [ ] Test connexion sur `https://passeport-pro.com` OK
-- [ ] Test émission de certificat OK
+- [ ] `.env.production` file created in `viepro-frontend/`
+- [ ] ZIP archive created and transferred to AWS
+- [ ] Production `.env` file created on AWS with real keys
+- [ ] `docker-compose.production.yml` used
+- [ ] Containers started (`docker ps`)
+- [ ] Nginx configured and restarted
+- [ ] SSL certificate valid
+- [ ] Test connection on `https://passeport-pro.com` OK
+- [ ] Test certificate issuance OK
 
 ---
 
-## 📞 Support
+## Support
 
-Pour toute question ou problème non couvert par ce guide :
+For any questions or issues not covered by this guide:
 
-1. **Vérifier les logs** :
+1. **Check logs** :
    ```bash
    docker logs frontend --tail 100
    docker logs backend-passeport-vie-pro --tail 100
    ```
 
-2. **Vérifier la connectivité** :
+2. **Check connectivity** :
    ```bash
-   # Depuis le container frontend
+   # From frontend container
    docker exec -it frontend sh
    wget -O- http://backend-passeport-vie-pro:8080/api/stats
    ```
 
-3. **Redémarrage complet** :
+3. **Complete restart** :
    ```bash
    docker-compose down
    docker system prune -f
@@ -744,21 +744,20 @@ Pour toute question ou problème non couvert par ce guide :
 
 ---
 
-## 🎯 Résumé des Fichiers Clés
+## Key Files Summary
 
-| Fichier | Usage | Local | Production |
-|---------|-------|-------|------------|
-| `docker-compose.yml` | Config Docker locale | ✅ Utilisé | ❌ Ne pas utiliser |
-| `docker-compose.production.yml` | Config Docker production | ❌ | ✅ Utilisé |
-| `.env` (racine) | Secrets backend | ✅ | ✅ |
-| `viepro-frontend/.env.local` | Config dev local | ✅ | ❌ |
-| `viepro-frontend/.env.production` | Config prod (build) | ❌ | ✅ |
-| `viepro-frontend/src/config/api.ts` | Configuration API | ✅ | ✅ |
-| `viepro-main/src/main/resources/application.yml` | Config Spring Boot | ✅ | ✅ |
+| File | Usage | Local | Production |
+|------|-------|-------|------------|
+| `docker-compose.yml` | Local Docker config | Used | Do not use |
+| `docker-compose.production.yml` | Production Docker config | | Used |
+| `.env` (root) | Backend secrets | Used | Used |
+| `viepro-frontend/.env.local` | Local dev config | Used | |
+| `viepro-frontend/.env.production` | Production config (build) | | Used |
+| `viepro-frontend/src/config/api.ts` | API configuration | Used | Used |
+| `viepro-main/src/main/resources/application.yml` | Spring Boot config | Used | Used |
 
 ---
 
-**Date de création** : 13 octobre 2025  
-**Version** : 1.0  
-**Projet** : VieProLogiciel - Passeport Professionnel sur Blockchain
-
+**Creation Date**: October 13, 2025  
+**Version**: 1.0  
+**Project**: VieProLogiciel - Professional Passport on Blockchain

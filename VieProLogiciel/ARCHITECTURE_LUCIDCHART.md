@@ -1,6 +1,6 @@
 # ViePro Technical Architecture - Lucidchart Import Guide
 
-## Format Mermaid (Importable dans Lucidchart)
+## Mermaid Format (Importable into Lucidchart)
 
 ```mermaid
 graph TB
@@ -388,6 +388,129 @@ Monitoring Stack
 - **Monitoring**: Show observability stack
 - **Multi-tenancy**: Show tenant isolation in database
 - **Blockchain Benefits**: Immutability, transparency, verification
+
+---
+
+## Stellar Soroban Integration Flow (Detailed for Auditors)
+
+### Complete Transaction Lifecycle
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│              STELLAR SOROBAN CERTIFICATE LIFECYCLE                  │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                     │
+│  Phase 1: Certificate Creation Request                             │
+│  ┌─────────────────────────────────────────────────────────────┐  │
+│  │  User submits certificate via web interface                  │  │
+│  │  → POST /api/documents {metadata, file}                      │  │
+│  └─────────────────────────────────────────────────────────────┘  │
+│                                                                     │
+│  Phase 2: IPFS Storage                                              │
+│  ┌─────────────────────────────────────────────────────────────┐  │
+│  │  Document uploaded to IPFS                                   │  │
+│  │  → Returns: IPFS CID (QmXXX...)                               │  │
+│  │  → File stored in distributed network                         │  │
+│  └─────────────────────────────────────────────────────────────┘  │
+│                                                                     │
+│  Phase 3: Soroban Transaction Preparation                          │
+│  ┌─────────────────────────────────────────────────────────────┐  │
+│  │  Backend prepares transaction:                               │  │
+│  │  - Contract Address (CertificateRegistry)                    │  │
+│  │  - Function: add_certificate()                               │  │
+│  │  - Arguments:                                                 │  │
+│  │    * beneficiary_address (Stellar Address)                   │  │
+│  │    * metadata (JSON string)                                  │  │
+│  │    * ipfs_cid (String)                                       │  │
+│  │    * issuer_address (Stellar Address)                        │  │
+│  │    * timestamp (u64)                                         │  │
+│  └─────────────────────────────────────────────────────────────┘  │
+│                                                                     │
+│  Phase 4: Transaction Signing                                       │
+│  ┌─────────────────────────────────────────────────────────────┐  │
+│  │  Service Account Keypair signs transaction                   │  │
+│  │  - Private key stored securely (AWS Secrets/Vault)           │  │
+│  │  - Transaction XDR encoded                                   │  │
+│  │  - Network passphrase included                               │  │
+│  └─────────────────────────────────────────────────────────────┘  │
+│                                                                     │
+│  Phase 5: Soroban RPC Submission                                   │
+│  ┌─────────────────────────────────────────────────────────────┐  │
+│  │  Transaction sent to Soroban RPC Server                      │  │
+│  │  - Endpoint: https://soroban-testnet.stellar.org             │  │
+│  │  - Method: sendTransaction                                   │  │
+│  │  - Returns: Transaction Hash                                 │  │
+│  └─────────────────────────────────────────────────────────────┘  │
+│                                                                     │
+│  Phase 6: Stellar Network Processing                               │
+│  ┌─────────────────────────────────────────────────────────────┐  │
+│  │  Stellar Core processes transaction                          │  │
+│  │  - Validates signature                                       │  │
+│  │  - Executes contract function                                │  │
+│  │  - Stores certificate data in contract storage                │  │
+│  │  - Emits CertificateAdded event                              │  │
+│  └─────────────────────────────────────────────────────────────┘  │
+│                                                                     │
+│  Phase 7: Event Processing                                         │
+│  ┌─────────────────────────────────────────────────────────────┐  │
+│  │  Backend listens for events                                  │  │
+│  │  - Subscribes to contract events via WebSocket               │  │
+│  │  - Parses CertificateAdded event                             │  │
+│  │  - Extracts certificate_id from event                        │  │
+│  └─────────────────────────────────────────────────────────────┘  │
+│                                                                     │
+│  Phase 8: Database Persistence                                     │
+│  ┌─────────────────────────────────────────────────────────────┐  │
+│  │  Certificate data saved to PostgreSQL                        │  │
+│  │  - Links on-chain data with off-chain metadata              │  │
+│  │  - Stores transaction hash for verification                   │  │
+│  │  - Maintains referential integrity                           │  │
+│  └─────────────────────────────────────────────────────────────┘  │
+│                                                                     │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+### Verification Process
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                    CERTIFICATE VERIFICATION                        │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                     │
+│  Step 1: Retrieve Certificate Data                                 │
+│  ┌─────────────────────────────────────────────────────────────┐  │
+│  │  Query PostgreSQL for certificate metadata                  │  │
+│  │  - Get onchain_hash (transaction hash)                     │  │
+│  │  - Get ipfs_cid                                             │  │
+│  │  - Get certificate_id                                       │  │
+│  └─────────────────────────────────────────────────────────────┘  │
+│                                                                     │
+│  Step 2: Query Soroban Contract                                    │
+│  ┌─────────────────────────────────────────────────────────────┐  │
+│  │  Call get_certificate(certificate_id)                       │  │
+│  │  - Retrieve stored metadata from contract                   │  │
+│  │  - Verify certificate exists and not revoked                │  │
+│  └─────────────────────────────────────────────────────────────┘  │
+│                                                                     │
+│  Step 3: Verify IPFS Content                                        │
+│  ┌─────────────────────────────────────────────────────────────┐  │
+│  │  Fetch file from IPFS using CID                              │  │
+│  │  - Calculate file hash                                      │  │
+│  │  - Compare with stored hash                                 │  │
+│  └─────────────────────────────────────────────────────────────┘  │
+│                                                                     │
+│  Step 4: Cross-Reference Data                                       │
+│  ┌─────────────────────────────────────────────────────────────┐  │
+│  │  Verify consistency:                                         │  │
+│  │  - On-chain metadata matches database                       │  │
+│  │  - IPFS CID matches contract storage                        │  │
+│  │  - Transaction hash verifiable on Stellar                   │  │
+│  └─────────────────────────────────────────────────────────────┘  │
+│                                                                     │
+│  Result: Certificate authenticity confirmed                        │
+│                                                                     │
+└─────────────────────────────────────────────────────────────────────┘
+```
 
 ---
 

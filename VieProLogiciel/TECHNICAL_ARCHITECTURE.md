@@ -494,6 +494,292 @@ Production Environment:
 
 ---
 
+## Stellar Soroban Transaction Flow (Detailed)
+
+### Certificate Registration Process
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                    CERTIFICATE REGISTRATION FLOW                    │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                     │
+│  Step 1: User Action                                               │
+│  ┌──────────────┐                                                  │
+│  │  Certifier   │  Issues certificate via web interface           │
+│  │  (Enterprise)│                                                  │
+│  └──────┬───────┘                                                  │
+│         │                                                           │
+│         │ POST /api/documents                                       │
+│         │ { metadata, file }                                        │
+│         ▼                                                           │
+│  ┌──────────────────────┐                                          │
+│  │  Spring Boot Service │                                          │
+│  │  DocumentController  │                                          │
+│  └──────┬───────────────┘                                          │
+│         │                                                           │
+│         ├─► Upload file to IPFS                                     │
+│         │   Returns: IPFS CID (QmXXX...)                           │
+│         │                                                           │
+│         ├─► Prepare Soroban Transaction                           │
+│         │   {                                                       │
+│         │     contract_id: "C...",                                  │
+│         │     function: "add_certificate",                         │
+│         │     args: [                                               │
+│         │       beneficiary_address,                                │
+│         │       metadata_json,                                     │
+│         │       ipfs_cid                                            │
+│         │     ]                                                     │
+│         │   }                                                       │
+│         │                                                           │
+│         ▼                                                           │
+│  ┌──────────────────────────────────┐                              │
+│  │  StellarCertificateService       │                              │
+│  │  (Java SDK Integration)           │                              │
+│  ├──────────────────────────────────┤                              │
+│  │                                   │                              │
+│  │  1. Build InvokeHostFunctionOp    │                              │
+│  │  2. Create Transaction            │                              │
+│  │  3. Sign with Service Keypair     │                              │
+│  │  4. Submit to Soroban RPC         │                              │
+│  │                                   │                              │
+│  └──────────────┬───────────────────┘                              │
+│                 │                                                   │
+│                 │ HTTP POST to Soroban RPC                         │
+│                 │ {                                                 │
+│                 │   "jsonrpc": "2.0",                              │
+│                 │   "method": "sendTransaction",                   │
+│                 │   "params": { transaction_xdr }                  │
+│                 │ }                                                 │
+│                 ▼                                                   │
+│  ┌──────────────────────────────────┐                              │
+│  │  Soroban RPC Server              │                              │
+│  │  (Stellar Network)                │                              │
+│  ├──────────────────────────────────┤                              │
+│  │                                   │                              │
+│  │  - Validates transaction          │                              │
+│  │  - Executes contract function     │                              │
+│  │  - Emits events                   │                              │
+│  │  - Returns transaction hash       │                              │
+│  │                                   │                              │
+│  └──────────────┬───────────────────┘                              │
+│                 │                                                   │
+│                 │ Transaction Hash                                  │
+│                 │ Status: SUCCESS                                   │
+│                 │ Events: [CertificateAdded(...)]                  │
+│                 ▼                                                   │
+│  ┌──────────────────────────────────┐                              │
+│  │  Event Processing                │                              │
+│  ├──────────────────────────────────┤                              │
+│  │                                   │                              │
+│  │  Parse CertificateAdded event     │                              │
+│  │  Extract:                         │                              │
+│  │    - certificate_id               │                              │
+│  │    - beneficiary_address          │                              │
+│  │    - timestamp                    │                              │
+│  │                                   │                              │
+│  └──────────────┬───────────────────┘                              │
+│                 │                                                   │
+│                 │ Save to PostgreSQL                               │
+│                 ▼                                                   │
+│  ┌──────────────────────────────────┐                              │
+│  │  Database Record                 │                              │
+│  ├──────────────────────────────────┤                              │
+│  │  {                                │                              │
+│  │    id: 123,                       │                              │
+│  │    ipfs_cid: "QmXXX...",         │                              │
+│  │    onchain_hash: "0xABC...",     │                              │
+│  │    cert_id: 456,                  │                              │
+│  │    beneficiary_id: 789            │                              │
+│  │  }                                │                              │
+│  └──────────────────────────────────┘                              │
+│                                                                     │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+### Soroban Contract Interaction Diagram
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│              SOROBAN CONTRACT INTERACTION LAYER                    │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                     │
+│  ┌─────────────────────────────────────────────────────────────┐  │
+│  │  Java Backend (Spring Boot)                                  │  │
+│  │                                                               │  │
+│  │  StellarCertificateService                                    │  │
+│  │  ├─► SorobanRpcClient (Java SDK)                            │  │
+│  │  ├─► KeyPair (Service Account)                              │  │
+│  │  └─► TransactionBuilder                                      │  │
+│  └───────────────────┬─────────────────────────────────────────┘  │
+│                       │                                               │
+│                       │ 1. Build Transaction                         │
+│                       │    - InvokeHostFunctionOp                    │
+│                       │    - Contract Address                        │
+│                       │    - Function Name & Args                    │
+│                       │                                               │
+│                       │ 2. Sign Transaction                          │
+│                       │    - Service Keypair                         │
+│                       │    - Network Passphrase                      │
+│                       │                                               │
+│                       │ 3. Submit via RPC                            │
+│                       │    POST /sendTransaction                     │
+│                       │                                               │
+│                       ▼                                               │
+│  ┌─────────────────────────────────────────────────────────────┐  │
+│  │  Soroban RPC Server                                         │  │
+│  │  (Stellar Network - Testnet/Mainnet)                       │  │
+│  │                                                               │  │
+│  │  - Receives XDR transaction                                  │  │
+│  │  - Validates signature                                       │  │
+│  │  - Simulates execution                                       │  │
+│  │  - Submits to Stellar Core                                   │  │
+│  └───────────────────┬─────────────────────────────────────────┘  │
+│                     │                                               │
+│                     │ Transaction in Stellar Ledger                 │
+│                     │                                               │
+│                     ▼                                               │
+│  ┌─────────────────────────────────────────────────────────────┐  │
+│  │  CertificateRegistry Contract                               │  │
+│  │  (Deployed on Soroban)                                      │  │
+│  │                                                               │  │
+│  │  Storage:                                                    │  │
+│  │  ├─► certificates: Map<u64, Certificate>                   │  │
+│  │  ├─► beneficiary_index: Map<Address, Vec<u64>>              │  │
+│  │  └─► revoked_certs: Set<u64>                                │  │
+│  │                                                               │  │
+│  │  Functions:                                                  │  │
+│  │  ├─► add_certificate(...) → u64                              │  │
+│  │  ├─► get_certificate(u64) → Certificate                     │  │
+│  │  ├─► verify_certificate(u64, Bytes) → bool                  │  │
+│  │  └─► revoke_certificate(u64, String) → ()                   │  │
+│  │                                                               │  │
+│  │  Events:                                                     │  │
+│  │  ├─► CertificateAdded(cert_id, beneficiary, timestamp)     │  │
+│  │  └─► CertificateRevoked(cert_id, reason)                   │  │
+│  └─────────────────────────────────────────────────────────────┘  │
+│                                                                     │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+### Data Verification Flow
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                    CERTIFICATE VERIFICATION FLOW                   │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                     │
+│  Step 1: User Request                                               │
+│  ┌──────────────┐                                                  │
+│  │  Verifier    │  Wants to verify certificate authenticity       │
+│  │  (Enterprise)│                                                  │
+│  └──────┬───────┘                                                  │
+│         │                                                           │
+│         │ GET /api/documents/{id}/verify                           │
+│         ▼                                                           │
+│  ┌──────────────────────┐                                          │
+│  │  Backend Service     │                                          │
+│  │  DocumentController  │                                          │
+│  └──────┬───────────────┘                                          │
+│         │                                                           │
+│         ├─► 1. Retrieve from Database                              │
+│         │   - Get onchain_hash                                     │
+│         │   - Get IPFS CID                                          │
+│         │                                                           │
+│         ├─► 2. Query Soroban Contract                              │
+│         │   - Call get_certificate(cert_id)                        │
+│         │   - Retrieve stored metadata                             │
+│         │                                                           │
+│         ├─► 3. Verify IPFS Content                                │
+│         │   - Fetch file from IPFS                                 │
+│         │   - Calculate hash                                        │
+│         │                                                           │
+│         ├─► 4. Compare Hashes                                     │
+│         │   - On-chain hash vs IPFS hash                           │
+│         │   - Metadata consistency                                 │
+│         │                                                           │
+│         └─► 5. Return Verification Result                          │
+│             {                                                       │
+│               verified: true,                                      │
+│               onchain_hash: "0xABC...",                            │
+│               ipfs_cid: "QmXXX...",                                │
+│               contract_address: "C...",                            │
+│               certificate_id: 456                                   │
+│             }                                                       │
+│                                                                     │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Stellar Network Configuration
+
+### Network Selection
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                    STELLAR NETWORK CONFIGURATION                    │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                     │
+│  Development Environment:                                          │
+│  ┌─────────────────────────────────────────────────────────────┐  │
+│  │  Stellar Testnet                                             │  │
+│  │  - Network Passphrase: "Test SDF Network ; September 2015"   │  │
+│  │  - Horizon URL: https://horizon-testnet.stellar.org         │  │
+│  │  - Soroban RPC: https://soroban-testnet.stellar.org         │  │
+│  │  - Free XLM for testing                                      │  │
+│  └─────────────────────────────────────────────────────────────┘  │
+│                                                                     │
+│  Production Environment:                                            │
+│  ┌─────────────────────────────────────────────────────────────┐  │
+│  │  Stellar Mainnet                                             │  │
+│  │  - Network Passphrase: "Public Global Stellar Network..."     │  │
+│  │  - Horizon URL: https://horizon.stellar.org                 │  │
+│  │  - Soroban RPC: https://soroban.stellar.org                 │  │
+│  │  - Real XLM required                                         │  │
+│  └─────────────────────────────────────────────────────────────┘  │
+│                                                                     │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+### Key Management Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                      KEY MANAGEMENT SECURITY                        │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                     │
+│  ┌─────────────────────────────────────────────────────────────┐  │
+│  │  Service Account Keypair                                    │  │
+│  │  (Stellar Account for Contract Operations)                  │  │
+│  ├─────────────────────────────────────────────────────────────┤  │
+│  │                                                               │  │
+│  │  Storage Options:                                            │  │
+│  │  ┌──────────────────┐  ┌──────────────────┐                 │  │
+│  │  │  AWS Secrets     │  │  HashiCorp Vault │                 │  │
+│  │  │  Manager         │  │                  │                 │  │
+│  │  │                  │  │  - Encrypted     │                 │  │
+│  │  │  - Encrypted     │  │  - Access Control│                 │  │
+│  │  │  - IAM Policies  │  │  - Audit Logs   │                 │  │
+│  │  └──────────────────┘  └──────────────────┘                 │  │
+│  │                                                               │  │
+│  │  Key Format:                                                 │  │
+│  │  - Secret Seed: S... (56 chars)                              │  │
+│  │  - Public Key: G... (56 chars)                              │  │
+│  │  - Encrypted at rest (AES-256)                              │  │
+│  │                                                               │  │
+│  └─────────────────────────────────────────────────────────────┘  │
+│                                                                     │
+│  Access Control:                                                    │
+│  - Only backend service can access                                 │
+│  - Environment variable: WALLET_PRIVATE_KEY                         │
+│  - Never exposed to frontend                                        │
+│  - Rotated periodically                                             │
+│                                                                     │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
 ## Next Steps for Implementation
 
 1. **Setup LOAM Environment**
