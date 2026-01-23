@@ -10,7 +10,7 @@
 
 set -e  # Arrête le script en cas d'erreur
 
-echo "🐳 Script de rebuild Docker pour VieProLogiciel"
+echo "Docker rebuild script for VieProLogiciel"
 echo "================================================"
 echo ""
 
@@ -79,8 +79,8 @@ info "État actuel des conteneurs:"
 docker-compose ps
 
 echo ""
-warn "⚠️  Les données de la base de données seront PRÉSERVÉES"
-warn "⚠️  Seules les images applicatives seront reconstruites"
+warn "Database data will be PRESERVED"
+warn "Only application images will be rebuilt"
 echo ""
 
 # Demander confirmation
@@ -117,7 +117,7 @@ else
 fi
 
 echo ""
-info "✅ Rebuild terminé avec succès!"
+info "Rebuild completed successfully!"
 echo ""
 
 # Afficher l'état final
